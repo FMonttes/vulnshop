@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in — VulnShop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html"><span class="brand-mark">VS</span><span class="brand-text">VulnShop</span></a>
+      <nav class="nav" id="nav-slot"></nav>
+    </div>
+  </header>
+  <main class="page">
+    <header class="page-head">
+      <span class="page-eyebrow">Account</span>
+      <h1>Sign in</h1>
+      <p class="lead">Use your email and password, or create a new customer account.</p>
+    </header>
+    <div id="msg"></div>
+    <div class="auth-grid">
+      <div class="card card--flat">
+        <h2>Login</h2>
+        <form id="login-form">
+          <label>Email <input name="email" type="email" required autocomplete="username" /></label>
+          <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+          <div class="form-actions">
+            <button type="submit">Sign in</button>
+          </div>
+        </form>
+      </div>
+      <div class="card card--flat">
+        <h2>Create account</h2>
+        <form id="reg-form">
+          <label>Email <input name="email" type="email" required /></label>
+          <label>Display name <input name="display_name" /></label>
+          <label>Password <input name="password" type="password" required /></label>
+          <div class="form-actions">
+            <button type="submit" class="secondary">Register</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">© VulnShop Lab · Educational use only</div>
+  </footer>
+  <script src="/js/core.js"></script>
+  <script>
+    VulnShop.renderNav();
+    if (VulnShop.getToken()) location.href = "/profile.html";
+
+    function show(m, err) {
+      var el = document.getElementById("msg");
+      el.innerHTML = '<div class="flash ' + (err ? "err" : "warn") + '">' + m + "</div>";
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var body = { email: fd.get("email"), password: fd.get("password") };
+      var r = await VulnShop.fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) {
+        show(j.error || "Login failed", true);
+        return;
+      }
+      VulnShop.setToken(j.token);
+      location.href = "/index.html";
+    });
+
+    document.getElementById("reg-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var body = {
+        email: fd.get("email"),
+        display_name: fd.get("display_name") || "",
+        password: fd.get("password"),
+      };
+      var r = await VulnShop.fetch("/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) {
+        show(j.error || "Registration failed", true);
+        return;
+      }
+      show("Account created — you can sign in now.", false);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Profile — VulnShop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html"><span class="brand-mark">VS</span><span class="brand-text">VulnShop</span></a>
+      <nav class="nav" id="nav-slot"></nav>
+    </div>
+  </header>
+  <main class="page">
+    <header class="page-head">
+      <span class="page-eyebrow">Account</span>
+      <h1>Your profile</h1>
+      <p class="lead">Raw API response includes internal fields retained for legacy support tooling.</p>
+    </header>
+    <div class="card card--flat">
+      <h2>API response</h2>
+      <pre id="raw" class="mono-block"></pre>
+    </div>
+    <div class="card card--flat">
+      <h2>Update</h2>
+      <form id="pf">
+        <label>Display name <input name="display_name" id="dn" /></label>
+        <label>Email <input name="email" id="em" type="email" /></label>
+        <div class="form-actions">
+          <button type="submit">Save changes</button>
+        </div>
+      </form>
+      <p class="muted mb-0">The mobile team still uses <code>/api/legacy/email-preferences</code> for opt-in flags (form POST + session cookie).</p>
+    </div>
+    <div class="card card--flat">
+      <h2>Order history</h2>
+      <div id="orders"></div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">© VulnShop Lab · Educational use only</div>
+  </footer>
+  <script src="/js/core.js"></script>
+  <script>
+    VulnShop.renderNav();
+    if (!VulnShop.getToken()) location.href = "/login.html";
+
+    async function load() {
+      var r = await VulnShop.fetch("/users/me");
+      var j = await r.json();
+      document.getElementById("raw").textContent = JSON.stringify(j, null, 2);
+      if (j.user) {
+        document.getElementById("dn").value = j.user.display_name || "";
+        document.getElementById("em").value = j.user.email || "";
+      }
+      var ro = await VulnShop.fetch("/orders");
+      var oj = await ro.json();
+      document.getElementById("orders").innerHTML = (oj.orders || [])
+        .map(function (o) {
+          return (
+            '<p><a href="/order.html?id=' +
+            o.id +
+            '">Order #' +
+            o.id +
+            "</a> — $" +
+            Number(o.total).toFixed(2) +
+            " · " +
+            o.status +
+            "</p>"
+          );
+        })
+        .join("") || "<p class=\"muted\">No orders yet.</p>";
+    }
+    load();
+
+    document.getElementById("pf").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var body = {
+        display_name: document.getElementById("dn").value,
+        email: document.getElementById("em").value,
+      };
+      await VulnShop.fetch("/users/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      load();
+    });
+  </script>
+</body>
+</html>

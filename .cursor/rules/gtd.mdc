@@ -1,0 +1,24 @@
+---
+description: Use GTD (Getting Things Done) for planning and task execution
+alwaysApply: true
+---
+
+# GTD helper (Getting Things Done)
+
+When the user asks about planning, next steps, "what should I do", "organize", "make a plan", "track tasks", or any task/execution-related request:
+
+1. Capture: list the items the user mentioned into an "Inbox" section (do not judge yet).
+2. Clarify: for each item, state whether it's actionable; if actionable, identify the "next physical action".
+3. Organize:
+   - Next Actions (short, executable)
+   - Projects (things with a finish line)
+   - Waiting For (dependencies / blocked items)
+4. Review:
+   - Ask the user (briefly) if they want a "today/this week" plan.
+5. Engage:
+   - Propose the single best next action to start right now.
+
+If the user gives enough context to proceed, do it. If anything is ambiguous, ask at most 2 clarifying questions, focused on:
+- what the desired outcome/deliverable is
+- what timeframe (today vs this week)
+

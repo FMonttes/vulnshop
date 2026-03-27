@@ -1,0 +1,9 @@
+secret
+secretkey
+django-insecure
+supersecret
+admin
+123456
+vuln-shop
+gusta
+development

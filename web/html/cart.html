@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cart — VulnShop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html"><span class="brand-mark">VS</span><span class="brand-text">VulnShop</span></a>
+      <nav class="nav" id="nav-slot"></nav>
+    </div>
+  </header>
+  <main class="page">
+    <header class="page-head">
+      <span class="page-eyebrow">Basket</span>
+      <h1>Shopping cart</h1>
+      <p class="lead">Quantities are editable here before checkout. Line totals update in your browser.</p>
+    </header>
+    <div class="card card--flat">
+      <div id="cart-slot"></div>
+      <div class="cart-footer">
+        <p class="price" id="subtotal">Subtotal (client calc): —</p>
+        <a class="btn" href="/checkout.html">Proceed to checkout</a>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">© VulnShop Lab · Educational use only</div>
+  </footer>
+  <script src="/js/core.js"></script>
+  <script>
+    VulnShop.renderNav();
+    if (!VulnShop.getToken()) location.href = "/login.html";
+
+    async function load() {
+      var r = await VulnShop.fetch("/cart");
+      var d = await r.json();
+      if (!r.ok) {
+        document.getElementById("cart-slot").textContent = d.error || "Error";
+        return;
+      }
+      var rows = (d.items || [])
+        .map(function (it) {
+          return (
+            "<tr data-id=\"" +
+            it.id +
+            "\" data-pid=\"" +
+            it.product_id +
+            "\" data-price=\"" +
+            it.price +
+            "\">" +
+            "<td>" +
+            it.name +
+            "</td>" +
+            "<td>$" +
+            Number(it.price).toFixed(2) +
+            "</td>" +
+            '<td><input type="number" class="qty qty-input" value="' +
+            it.quantity +
+            '" /></td>' +
+            "<td class=\"line\">$" +
+            Number(it.line_total).toFixed(2) +
+            "</td>" +
+            '<td><button type="button" class="secondary rm">Remove</button></td></tr>'
+          );
+        })
+        .join("");
+      document.getElementById("cart-slot").innerHTML =
+        '<div class="cart-wrap"><table><thead><tr><th>Item</th><th>Unit</th><th>Qty</th><th>Line</th><th></th></tr></thead><tbody>' +
+        rows +
+        "</tbody></table></div>";
+      document.getElementById("subtotal").textContent =
+        "Subtotal (client calc): $" + Number(d.subtotal).toFixed(2);
+
+      function recalc() {
+        var sum = 0;
+        document.querySelectorAll("#cart-slot tbody tr").forEach(function (tr) {
+          var price = parseFloat(tr.getAttribute("data-price"), 10);
+          var q = parseInt(tr.querySelector(".qty").value, 10) || 0;
+          var line = price * q;
+          sum += line;
+          tr.querySelector(".line").textContent = "$" + line.toFixed(2);
+        });
+        document.getElementById("subtotal").textContent = "Subtotal (client calc): $" + sum.toFixed(2);
+      }
+
+      document.getElementById("cart-slot").querySelectorAll(".qty").forEach(function (inp) {
+        inp.addEventListener("change", async function () {
+          var tr = inp.closest("tr");
+          var id = tr.getAttribute("data-id");
+          var q = parseInt(inp.value, 10);
+          await VulnShop.fetch("/cart/items/" + id, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ quantity: q }),
+          });
+          recalc();
+        });
+      });
+
+      document.getElementById("cart-slot").querySelectorAll(".rm").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          var tr = btn.closest("tr");
+          await VulnShop.fetch("/cart/items/" + tr.getAttribute("data-id"), { method: "DELETE" });
+          load();
+        });
+      });
+    }
+    load();
+  </script>
+</body>
+</html>

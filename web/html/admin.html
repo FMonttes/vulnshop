@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin — VulnShop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html"><span class="brand-mark">VS</span><span class="brand-text">VulnShop</span></a>
+      <nav class="nav" id="nav-slot"></nav>
+    </div>
+  </header>
+  <main class="page">
+    <header class="page-head">
+      <span class="page-eyebrow">Internal</span>
+      <h1>Operations</h1>
+      <p class="lead">Catalog, orders, and user directory. Access is enforced server-side.</p>
+    </header>
+    <div id="gate" class="flash err hidden"></div>
+    <div class="card card--flat">
+      <h2>Products</h2>
+      <div class="cart-wrap">
+        <table id="ptable">
+          <thead>
+            <tr><th>ID</th><th>SKU</th><th>Name</th><th>Price</th><th>Stock</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h3>New product</h3>
+      <form id="newp" class="form-grid">
+        <input name="sku" placeholder="SKU" required />
+        <input name="name" placeholder="Name" required />
+        <input name="price" placeholder="Price" type="number" step="0.01" required />
+        <input name="stock" placeholder="Stock" type="number" required />
+        <input name="category" placeholder="Category" />
+        <button type="submit">Create product</button>
+      </form>
+    </div>
+    <div class="card card--flat admin-section">
+      <h2>Recent orders</h2>
+      <pre id="orders" class="mono-block muted"></pre>
+    </div>
+    <div class="card card--flat admin-section">
+      <h2>Users (directory)</h2>
+      <pre id="users" class="mono-block muted"></pre>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">© VulnShop Lab · Educational use only</div>
+  </footer>
+  <script src="/js/core.js"></script>
+  <script>
+    VulnShop.renderNav();
+    if (!VulnShop.getToken()) location.href = "/login.html";
+
+    async function loadAdmin() {
+      var pr = await VulnShop.fetch("/admin/products");
+      if (pr.status === 403) {
+        var g = document.getElementById("gate");
+        g.classList.remove("hidden");
+        g.textContent =
+          "Forbidden — this area is restricted to operations staff (role checked server-side).";
+        return;
+      }
+      var pj = await pr.json();
+      var tb = document.querySelector("#ptable tbody");
+      tb.innerHTML = (pj.products || [])
+        .map(function (p) {
+          return (
+            "<tr><td>" +
+            p.id +
+            "</td><td>" +
+            p.sku +
+            "</td><td>" +
+            p.name +
+            "</td><td>" +
+            p.price +
+            "</td><td>" +
+            p.stock +
+            '</td><td><button type="button" class="secondary del" data-id="' +
+            p.id +
+            '">Deactivate</button></td></tr>'
+          );
+        })
+        .join("");
+
+      tb.querySelectorAll(".del").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          await VulnShop.fetch("/admin/products/" + b.getAttribute("data-id"), { method: "DELETE" });
+          loadAdmin();
+        });
+      });
+
+      var or = await VulnShop.fetch("/admin/orders");
+      document.getElementById("orders").textContent = JSON.stringify((await or.json()).orders || [], null, 2);
+
+      var ur = await VulnShop.fetch("/admin/users");
+      document.getElementById("users").textContent = JSON.stringify((await ur.json()).users || [], null, 2);
+    }
+
+    document.getElementById("newp").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var body = {
+        sku: fd.get("sku"),
+        name: fd.get("name"),
+        price: parseFloat(fd.get("price"), 10),
+        stock: parseInt(fd.get("stock"), 10),
+        category: fd.get("category"),
+        image_url: "/img/placeholder.svg",
+        active: true,
+      };
+      await VulnShop.fetch("/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      e.target.reset();
+      loadAdmin();
+    });
+
+    loadAdmin();
+  </script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Product — VulnShop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html"><span class="brand-mark">VS</span><span class="brand-text">VulnShop</span></a>
+      <nav class="nav" id="nav-slot"></nav>
+    </div>
+  </header>
+  <main class="page">
+    <a class="back-link" href="/index.html">← Back to catalog</a>
+    <div id="product-slot"></div>
+    <div class="card card--flat">
+      <h2>Reviews</h2>
+      <div id="reviews"></div>
+    </div>
+    <div class="card card--flat" id="review-box">
+      <h3>Write a review</h3>
+      <form id="review-form">
+        <label>Rating (1–5) <input name="rating" type="number" min="1" max="5" value="5" required /></label>
+        <label>Comment <textarea name="body" rows="4"></textarea></label>
+        <div class="form-actions">
+          <button type="submit">Submit review</button>
+        </div>
+      </form>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">© VulnShop Lab · Educational use only</div>
+  </footer>
+  <script src="/js/core.js"></script>
+  <script>
+    VulnShop.renderNav();
+    var params = new URLSearchParams(location.search);
+    var pid = params.get("id");
+    if (!pid) {
+      document.getElementById("product-slot").textContent = "Missing product id.";
+      throw new Error("no id");
+    }
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function load() {
+      var pr = await VulnShop.fetch("/products/" + pid);
+      var pj = await pr.json();
+      if (!pr.ok) {
+        document.getElementById("product-slot").textContent = pj.error || "Not found";
+        return;
+      }
+      var p = pj.product;
+      var img = p.image_url || "/img/placeholder.svg";
+      document.getElementById("product-slot").innerHTML =
+        '<div class="card card--flat">' +
+        '<div class="product-layout">' +
+        '<div><img src="' + esc(img) + '" alt="" /></div>' +
+        "<div>" +
+        '<h1 class="product-title">' + esc(p.name) + "</h1>" +
+        '<p class="muted">SKU ' + esc(p.sku) + " · " + p.stock + " in stock</p>" +
+        '<p class="price">$' + Number(p.price).toFixed(2) + "</p>" +
+        "<p>" + esc(p.description || "") + "</p>" +
+        '<div class="product-actions">' +
+        '<label>Qty <input type="number" id="pqty" class="qty-input" value="1" min="1" /></label>' +
+        '<button type="button" id="add-cart">Add to cart</button>' +
+        "</div></div></div></div>";
+
+      document.getElementById("add-cart").onclick = async function () {
+        if (!VulnShop.getToken()) {
+          location.href = "/login.html";
+          return;
+        }
+        var qty = parseInt(document.getElementById("pqty").value, 10) || 1;
+        await VulnShop.fetch("/cart/items", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product_id: parseInt(pid, 10), quantity: qty }),
+        });
+        alert("Added to cart");
+      };
+
+      var rr = await VulnShop.fetch("/products/" + pid + "/reviews");
+      var rj = await rr.json();
+      var box = document.getElementById("reviews");
+      box.innerHTML = (rj.reviews || [])
+        .map(function (rv) {
+          return (
+            '<div class="review" data-id="' + rv.id + '">' +
+            '<span class="badge">' + rv.rating + "/5</span> " +
+            "<strong>" + esc(rv.author) + "</strong>" +
+            '<div class="review-body">' + rv.body + "</div>" +
+            '<p class="muted review-meta">' +
+            new Date(rv.created_at).toLocaleString() +
+            "</p></div>"
+          );
+        })
+        .join("");
+    }
+
+    load();
+
+    if (!VulnShop.getToken()) {
+      document.getElementById("review-box").style.display = "none";
+    } else {
+      document.getElementById("review-form").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var fd = new FormData(e.target);
+        await VulnShop.fetch("/products/" + pid + "/reviews", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rating: parseInt(fd.get("rating"), 10), body: fd.get("body") }),
+        });
+        load();
+        e.target.reset();
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VulnShop — Catalog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html"><span class="brand-mark">VS</span><span class="brand-text">VulnShop</span></a>
+      <nav class="nav" id="nav-slot"></nav>
+    </div>
+  </header>
+  <main class="page">
+    <div class="flash warn">Lab storefront — not for production use.</div>
+    <header class="page-head">
+      <span class="page-eyebrow">Store</span>
+      <h1>Catalog</h1>
+      <p class="lead">Filter, sort, and search products. Integer IDs are used for stable warehouse references.</p>
+    </header>
+    <form id="filters" class="card card--flat">
+      <h2>Filters</h2>
+      <div class="field-row">
+        <div>
+          <label for="category">Category</label>
+          <select id="category" name="category">
+            <option value="">All</option>
+            <option value="electronics">electronics</option>
+            <option value="home">home</option>
+            <option value="apparel">apparel</option>
+            <option value="grocery">grocery</option>
+          </select>
+        </div>
+        <div>
+          <label for="sort_field">Sort field</label>
+          <select id="sort_field" name="sort_field">
+            <option value="created_at">newest (created_at)</option>
+            <option value="price">price</option>
+            <option value="name">name</option>
+          </select>
+        </div>
+        <div>
+          <label for="sort_dir">Direction</label>
+          <select id="sort_dir" name="sort_dir">
+            <option value="DESC">DESC</option>
+            <option value="ASC">ASC</option>
+          </select>
+        </div>
+        <div>
+          <label for="sort_by">Legacy sort key (deprecated)</label>
+          <input id="sort_by" name="sort_by" placeholder="leave empty" autocomplete="off" />
+        </div>
+        <div class="field-row__action">
+          <button type="submit">Apply filters</button>
+        </div>
+      </div>
+    </form>
+    <form id="search-form" class="card card--flat">
+      <h2>Search</h2>
+      <label for="q">Query</label>
+      <div class="search-row">
+        <input id="q" name="q" placeholder="text or sku:SKU-1001" />
+        <button type="submit">Search</button>
+      </div>
+    </form>
+    <p id="search-context" class="muted search-context"></p>
+    <section id="grid" class="grid"></section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">© VulnShop Lab · Educational use only</div>
+  </footer>
+  <script src="/js/core.js"></script>
+  <script>
+    VulnShop.renderNav();
+
+    function card(p) {
+      const img = p.image_url || "/img/placeholder.svg";
+      return (
+        '<article class="card product-card">' +
+        '<div class="product-thumb"><img src="' + img + '" alt="" /></div>' +
+        '<div class="product-card__body">' +
+        '<h2 class="product-card__title"><a href="/product.html?id=' + p.id + '">' + escapeHtml(p.name) + "</a></h2>" +
+        '<p class="product-card__meta">#' + p.id + " · " + escapeHtml(p.category || "") + "</p>" +
+        '<p class="price">$' + Number(p.price).toFixed(2) + "</p>" +
+        "</div></article>"
+      );
+    }
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadList(params) {
+      const qs = new URLSearchParams(params);
+      const r = await VulnShop.fetch("/products?" + qs.toString());
+      const data = await r.json();
+      const g = document.getElementById("grid");
+      g.innerHTML = (data.products || []).map(card).join("");
+    }
+
+    document.getElementById("filters").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const p = {};
+      fd.forEach((v, k) => { if (v) p[k] = v; });
+      loadList(p);
+    });
+
+    document.getElementById("search-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const q = document.getElementById("q").value.trim();
+      const r = await VulnShop.fetch("/products/search?q=" + encodeURIComponent(q));
+      const data = await r.json();
+      document.getElementById("grid").innerHTML = (data.products || []).map(card).join("");
+      document.getElementById("search-context").innerHTML = q
+        ? "Showing matches for <strong>" + q + "</strong>"
+        : "";
+    });
+
+    (function initFromUrl() {
+      const u = new URL(location.href);
+      const q = u.searchParams.get("q");
+      if (q) {
+        document.getElementById("q").value = q;
+        document.getElementById("search-context").innerHTML =
+          "Showing matches for <strong>" + q + "</strong>";
+        VulnShop.fetch("/products/search?q=" + encodeURIComponent(q)).then(function (r) {
+          return r.json();
+        }).then(function (data) {
+          document.getElementById("grid").innerHTML = (data.products || []).map(card).join("");
+        });
+      } else {
+        loadList({});
+      }
+    })();
+  </script>
+</body>
+</html>

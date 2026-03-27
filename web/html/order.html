@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Order — VulnShop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html"><span class="brand-mark">VS</span><span class="brand-text">VulnShop</span></a>
+      <nav class="nav" id="nav-slot"></nav>
+    </div>
+  </header>
+  <main class="page">
+    <a class="back-link" href="/profile.html">← Back to profile</a>
+    <header class="page-head">
+      <span class="page-eyebrow">Order</span>
+      <h1>Order detail</h1>
+      <p class="lead">Raw JSON as returned by the orders API.</p>
+    </header>
+    <div class="card card--flat">
+      <pre id="out" class="mono-block"></pre>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">© VulnShop Lab · Educational use only</div>
+  </footer>
+  <script src="/js/core.js"></script>
+  <script>
+    VulnShop.renderNav();
+    if (!VulnShop.getToken()) location.href = "/login.html";
+    var id = new URLSearchParams(location.search).get("id");
+    VulnShop.fetch("/orders/" + encodeURIComponent(id)).then(function (r) {
+      return r.json().then(function (j) {
+        return { ok: r.ok, j: j };
+      });
+    }).then(function (x) {
+      document.getElementById("out").textContent = JSON.stringify(x.j, null, 2);
+    });
+  </script>
+</body>
+</html>

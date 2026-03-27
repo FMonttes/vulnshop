@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Checkout — VulnShop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html"><span class="brand-mark">VS</span><span class="brand-text">VulnShop</span></a>
+      <nav class="nav" id="nav-slot"></nav>
+    </div>
+  </header>
+  <main class="page">
+    <header class="page-head">
+      <span class="page-eyebrow">Checkout</span>
+      <h1>Complete purchase</h1>
+      <p class="lead">Confirm shipping and promotions. Request payload is logged below for support.</p>
+    </header>
+    <div id="msg"></div>
+    <div class="card card--flat">
+      <h2>Delivery &amp; discounts</h2>
+      <label>Shipping address <textarea id="ship" class="input-block" rows="3"></textarea></label>
+      <label>Coupon code <input id="coupon" placeholder="WELCOME10" /></label>
+      <label>Optional discount % override (POS legacy) <input id="disc" type="number" step="0.01" placeholder="leave empty" /></label>
+      <p class="muted">Totals merge your cart with unit prices from this session.</p>
+      <div class="form-actions">
+        <button type="button" id="pay">Place order</button>
+      </div>
+    </div>
+    <div class="card card--flat">
+      <h2>Request preview</h2>
+      <pre id="lines-debug" class="mono-block muted"></pre>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">© VulnShop Lab · Educational use only</div>
+  </footer>
+  <script src="/js/core.js"></script>
+  <script>
+    VulnShop.renderNav();
+    if (!VulnShop.getToken()) location.href = "/login.html";
+
+    async function buildPayload() {
+      var r = await VulnShop.fetch("/cart");
+      var d = await r.json();
+      var lines = (d.items || []).map(function (it) {
+        return {
+          product_id: it.product_id,
+          quantity: it.quantity,
+          unit_price: Number(it.price),
+        };
+      });
+      var subtotal = lines.reduce(function (s, l) {
+        return s + l.unit_price * l.quantity;
+      }, 0);
+      var payload = {
+        lines: lines,
+        subtotal: subtotal,
+        shipping_address: document.getElementById("ship").value,
+        coupon_code: document.getElementById("coupon").value.trim() || null,
+      };
+      var dovr = document.getElementById("disc").value;
+      if (dovr !== "") payload.discount_percent = parseFloat(dovr, 10);
+      document.getElementById("lines-debug").textContent = JSON.stringify(payload, null, 2);
+      return payload;
+    }
+
+    document.getElementById("pay").addEventListener("click", async function () {
+      var payload = await buildPayload();
+      var res = await VulnShop.fetch("/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      var j = await res.json().catch(function () { return {}; });
+      if (!res.ok) {
+        document.getElementById("msg").innerHTML =
+          '<div class="flash err">' + (j.error || "Checkout failed") + "</div>";
+        return;
+      }
+      document.getElementById("msg").innerHTML =
+        '<div class="flash warn">Order placed. ID <strong>' + j.order_id + "</strong> total $" + j.total + "</div>";
+    });
+  </script>
+</body>
+</html>
